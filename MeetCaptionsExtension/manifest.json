@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Суфлёр: субтитры Google Meet",
+  "short_name": "Суфлёр Meet",
+  "version": "0.1.0",
+  "description": "Передаёт живые субтитры Google Meet с именами говорящих в приложение Суфлёр на этом Mac.",
+  "minimum_chrome_version": "116",
+  "permissions": ["storage"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://meet.google.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "Суфлёр: субтитры Meet",
+    "default_popup": "popup.html"
+  }
+}

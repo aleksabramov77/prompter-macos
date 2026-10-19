@@ -37,6 +37,24 @@ final class AppSettings {
         }
     }
 
+    /// Откуда берём реплики собеседника.
+    enum PartnerSource: String, CaseIterable, Identifiable {
+        /// Субтитры Google Meet с именами, пока расширение их присылает; иначе системный звук.
+        case auto
+        case meetCaptions
+        case systemAudio
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .auto: "Авто: субтитры Meet, иначе системный звук"
+            case .meetCaptions: "Только субтитры Google Meet"
+            case .systemAudio: "Только системный звук"
+            }
+        }
+    }
+
     static let speakingLocales: [(id: String, title: String)] = [
         ("en-US", "Английский (США)"),
         ("en-GB", "Английский (Великобритания)"),
@@ -62,6 +80,7 @@ final class AppSettings {
     var speakingLocale: String { didSet { defaults.set(speakingLocale, forKey: "speakingLocale") } }
     var nativeLanguage: String { didSet { defaults.set(nativeLanguage, forKey: "nativeLanguage") } }
     var listenToPartner: Bool { didSet { defaults.set(listenToPartner, forKey: "listenToPartner") } }
+    var partnerSource: PartnerSource { didSet { defaults.set(partnerSource.rawValue, forKey: "partnerSource") } }
     var translatePartner: Bool { didSet { defaults.set(translatePartner, forKey: "translatePartner") } }
     var autoSuggest: Bool { didSet { defaults.set(autoSuggest, forKey: "autoSuggest") } }
     var pauseThreshold: Double { didSet { defaults.set(pauseThreshold, forKey: "pauseThreshold") } }
@@ -86,6 +105,7 @@ final class AppSettings {
             "speakingLocale": "en-US",
             "nativeLanguage": "ru",
             "listenToPartner": true,
+            "partnerSource": PartnerSource.auto.rawValue,
             "translatePartner": true,
             "autoSuggest": true,
             "pauseThreshold": 1.6,
@@ -100,6 +120,7 @@ final class AppSettings {
         speakingLocale = defaults.string(forKey: "speakingLocale") ?? "en-US"
         nativeLanguage = defaults.string(forKey: "nativeLanguage") ?? "ru"
         listenToPartner = defaults.bool(forKey: "listenToPartner")
+        partnerSource = PartnerSource(rawValue: defaults.string(forKey: "partnerSource") ?? "") ?? .auto
         translatePartner = defaults.bool(forKey: "translatePartner")
         autoSuggest = defaults.bool(forKey: "autoSuggest")
         pauseThreshold = defaults.double(forKey: "pauseThreshold")

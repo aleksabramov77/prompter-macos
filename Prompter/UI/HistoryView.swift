@@ -87,7 +87,7 @@ private struct SessionDetail: View {
                 if !session.transcript.isEmpty {
                     Text("Расшифровка").font(.headline)
                     ForEach(session.transcript) { line in
-                        Text((line.speaker == .me ? "Я: " : "Собеседник: ") + line.text)
+                        Text(line.displayName + ": " + line.text)
                             .textSelection(.enabled)
                     }
                 }

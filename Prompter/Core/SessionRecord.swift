@@ -69,8 +69,7 @@ enum SessionExporter {
         if !session.transcript.isEmpty {
             out += "## Расшифровка\n\n"
             for line in session.transcript {
-                let who = line.speaker == .me ? "Я" : "Собеседник"
-                out += "**\(who):** \(line.text)\n\n"
+                out += "**\(line.displayName):** \(line.text)\n\n"
             }
         }
         return out

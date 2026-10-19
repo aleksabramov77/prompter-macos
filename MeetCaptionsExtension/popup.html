@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Суфлёр: субтитры Meet</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 14px 16px;
+      width: 300px;
+      font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #1d1f27;
+      background: #ffffff;
+    }
+    h1 { margin: 0 0 10px; font-size: 14px; }
+    p { margin: 6px 0; display: flex; gap: 8px; align-items: baseline; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: #b9bccb; }
+    .ok .dot { background: #1a8f5c; }
+    .warn .dot { background: #c9750c; }
+    .hint { display: block; margin-top: 10px; color: #5b5f72; font-size: 12px; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #e8eaf2; background: #1d1f27; }
+      .hint { color: #a5a9bb; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Суфлёр: субтитры Meet</h1>
+  <p id="app"><span class="dot"></span><span class="text"></span></p>
+  <p id="captions"><span class="dot"></span><span class="text"></span></p>
+  <p id="speaker"><span class="dot"></span><span class="text"></span></p>
+  <p class="hint">Субтитры не уходят в интернет: расширение передаёт их только приложению Суфлёр на этом Mac.</p>
+  <script src="popup.js"></script>
+</body>
+</html>

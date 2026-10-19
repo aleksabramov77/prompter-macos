@@ -46,8 +46,14 @@ struct OverlayView: View {
     private var partnerBlock: some View {
         let volatile = model.transcript.volatile[.partner]
         let last = model.transcript.lastLine(of: .partner)
+        let name = volatile != nil ? model.transcript.volatileNames[.partner] : last?.name
         if volatile != nil || last != nil {
             VStack(alignment: .leading, spacing: 4) {
+                if let name {
+                    Text(name)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                }
                 Text(volatile ?? last?.text ?? "")
                     .font(.callout)
                     .foregroundStyle(.secondary)

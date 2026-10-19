@@ -33,11 +33,31 @@ struct SessionView: View {
             }
             .disabled(model.isRunning)
 
+            HStack(spacing: 16) {
+                Picker("Реплики собеседника", selection: $settings.partnerSource) {
+                    ForEach(AppSettings.PartnerSource.allCases) { source in
+                        Text(source.title).tag(source)
+                    }
+                }
+                .frame(maxWidth: 460)
+                .disabled(!settings.listenToPartner || model.isRunning)
+
+                if settings.listenToPartner, settings.partnerSource != .systemAudio {
+                    MeetCaptionsBadge()
+                }
+            }
+
             if model.isRunning {
                 HStack(spacing: 24) {
                     LevelMeter(title: "Я", level: model.micLevel)
                     if settings.listenToPartner {
-                        LevelMeter(title: "Собеседник", level: model.partnerLevel)
+                        if model.partnerFromCaptions {
+                            Label("Собеседник: субтитры Meet", systemImage: "captions.bubble.fill")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        } else {
+                            LevelMeter(title: "Собеседник", level: model.partnerLevel)
+                        }
                     }
                 }
             }
@@ -83,6 +103,39 @@ struct SessionView: View {
     }
 }
 
+/// Состояние расширения «Суфлёр: субтитры Meet»: пульс приходит раз в 5 секунд, поэтому строка
+/// перерисовывается по таймеру, чтобы заметить, что расширение замолчало.
+struct MeetCaptionsBadge: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 2)) { context in
+            let status = model.meetStatus
+            if let problem = model.meetServerProblem {
+                Label(problem, systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.orange)
+            } else if status.isActive(now: context.date) {
+                Label(activeText(status), systemImage: "captions.bubble.fill")
+                    .foregroundStyle(.green)
+            } else if status.isConnected(now: context.date) {
+                Label("Расширение Meet подключено, включите субтитры в созвоне", systemImage: "captions.bubble")
+                    .foregroundStyle(.secondary)
+            } else {
+                Label("Расширение Meet не подключено", systemImage: "captions.bubble")
+                    .foregroundStyle(.secondary)
+                    .help("Установите расширение из папки MeetCaptionsExtension и откройте созвон в Google Meet.")
+            }
+        }
+        .font(.callout)
+        .lineLimit(2)
+    }
+
+    private func activeText(_ status: MeetCaptionsStatus) -> String {
+        guard let speaker = status.lastSpeaker else { return "Субтитры Meet идут" }
+        return "Субтитры Meet идут, последним говорил: \(speaker)"
+    }
+}
+
 struct LevelMeter: View {
     var title: String
     var level: Float
@@ -105,11 +158,11 @@ struct TranscriptList: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 8) {
                     ForEach(transcript.lines) { line in
-                        row(speaker: line.speaker, text: line.text, translation: translations[line.id])
+                        row(speaker: line.speaker, title: line.displayName, text: line.text, translation: translations[line.id])
                     }
                     ForEach([Speaker.partner, .me], id: \.self) { speaker in
                         if let pending = transcript.volatile[speaker] {
-                            row(speaker: speaker, text: pending, translation: nil)
+                            row(speaker: speaker, title: transcript.volatileNames[speaker] ?? speaker.displayName, text: pending, translation: nil)
                                 .opacity(0.6)
                         }
                     }
@@ -124,9 +177,9 @@ struct TranscriptList: View {
         }
     }
 
-    private func row(speaker: Speaker, text: String, translation: String?) -> some View {
+    private func row(speaker: Speaker, title: String, text: String, translation: String?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(speaker == .me ? "Я" : "Собеседник")
+            Text(title)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(speaker == .me ? Color.accentColor : .secondary)
             Text(text).textSelection(.enabled)

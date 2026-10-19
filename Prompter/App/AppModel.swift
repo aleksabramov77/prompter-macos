@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import Observation
+import os
 
 /// Координатор: аудио → распознавание → детектор «зависания» → подсказчики → окно подсказок.
 @MainActor
@@ -28,6 +29,11 @@ final class AppModel {
     private(set) var micLevel: Float = -160
     private(set) var partnerLevel: Float = -160
     private(set) var sessions: [SessionRecord] = []
+    /// Связь с расширением «Суфлёр: субтитры Meet».
+    private(set) var meetStatus = MeetCaptionsStatus()
+    /// Реплики собеседника сейчас идут из субтитров Google Meet, а не из системного звука.
+    private(set) var partnerFromCaptions = false
+    private(set) var meetServerProblem: String?
 
     var isRunning: Bool { status == .running }
 
@@ -35,8 +41,11 @@ final class AppModel {
     private let systemAudio = SystemAudioCapture()
     private let myTranscriber = LiveTranscriber()
     private let partnerTranscriber = LiveTranscriber()
+    private let meetServer = MeetCaptionsServer()
+    private let captionsGate = CaptionsGate()
     private let overlay = OverlayPanelController()
     private var detector = HesitationDetector()
+    private var captionAssembler = MeetCaptionAssembler()
     private var translator: SubtitleTranslator?
     private var currentSession: SessionRecord?
     private var ticker: Task<Void, Never>?
@@ -49,6 +58,7 @@ final class AppModel {
         hotKey = GlobalHotKey { [weak self] in
             self?.hotKeyPressed()
         }
+        startMeetServer()
     }
 
     // MARK: - Сессия
@@ -80,6 +90,9 @@ final class AppModel {
             suggestions = Suggestions()
             suggestionError = nil
             detector = HesitationDetector(config: .init(pauseThreshold: settings.pauseThreshold))
+            captionAssembler.reset()
+            partnerFromCaptions = false
+            captionsGate.isOn = false
             currentSession = SessionRecord(startedAt: .now)
             let vocabulary = SpeechVocabulary.contextualStrings(from: Glossary.parse(settings.glossaryText))
 
@@ -93,7 +106,7 @@ final class AppModel {
             }
             try microphone.start()
 
-            if settings.listenToPartner {
+            if settings.listenToPartner, settings.partnerSource != .meetCaptions {
                 status = .starting("Подключаю звук собеседника…")
                 await startPartnerAudio(locale: locale, vocabulary: vocabulary)
             }
@@ -109,6 +122,7 @@ final class AppModel {
             }
 
             status = .running
+            updatePartnerSource(now: .now)
             startTicker()
             overlay.show(model: self)
         } catch {
@@ -120,6 +134,9 @@ final class AppModel {
     func stop() async {
         guard isRunning else { return }
         await stopCapture()
+        applyCaptions(captionAssembler.flush(), at: .now)
+        partnerFromCaptions = false
+        captionsGate.isOn = false
         if var session = currentSession {
             session.endedAt = .now
             session.transcript = transcript.lines
@@ -138,7 +155,11 @@ final class AppModel {
                 Task { @MainActor in self?.handle(update, from: .partner) }
             }
             let partnerTranscriber = partnerTranscriber
-            systemAudio.onBuffer = { partnerTranscriber.append($0) }
+            let captionsGate = captionsGate
+            systemAudio.onBuffer = { buffer in
+                // Пока идут субтитры Meet, системный звук не распознаём: реплики уже есть, и с именами.
+                if !captionsGate.isOn { partnerTranscriber.append(buffer) }
+            }
             systemAudio.onLevel = { [weak self] level in
                 Task { @MainActor in self?.updateLevel(level, of: .partner) }
             }
@@ -170,15 +191,21 @@ final class AppModel {
     // MARK: - Речь
 
     private func handle(_ update: LiveTranscriber.Update, from speaker: Speaker) {
+        if speaker == .partner, partnerFromCaptions { return }
         let now = Date.now
         transcript.apply(speaker: speaker, text: update.text, isFinal: update.isFinal, at: now)
         detector.speechUpdated(transcript.currentUtterance(of: .me), at: now)
 
-        if update.isFinal, speaker == .partner, let translator, let line = transcript.lastLine(of: .partner) {
-            Task {
-                if let translated = await translator.translate(line.text) {
-                    partnerTranslations[line.id] = translated
-                }
+        if update.isFinal, speaker == .partner {
+            translateLastPartnerLine()
+        }
+    }
+
+    private func translateLastPartnerLine() {
+        guard let translator, let line = transcript.lastLine(of: .partner) else { return }
+        Task {
+            if let translated = await translator.translate(line.text) {
+                partnerTranslations[line.id] = translated
             }
         }
     }
@@ -204,11 +231,80 @@ final class AppModel {
     }
 
     private func tick() {
-        guard isRunning, settings.autoSuggest else { return }
+        guard isRunning else { return }
         let now = Date.now
+        updatePartnerSource(now: now)
+        applyCaptions(captionAssembler.tick(now: now), at: now)
+
+        guard settings.autoSuggest else { return }
         let voiceActive = now.timeIntervalSince(lastVoiceAt) < 0.4
         if let trigger = detector.check(now: now, isVoiceActive: voiceActive) {
             requestSuggestions(trigger: trigger)
+        }
+    }
+
+    // MARK: - Субтитры Google Meet
+
+    private func startMeetServer() {
+        meetServer.onMessage = { [weak self] message in
+            Task { @MainActor in self?.handleMeet(message) }
+        }
+        meetServer.onFailure = { [weak self] problem in
+            Task { @MainActor in self?.meetServerProblem = problem }
+        }
+        meetServer.start()
+    }
+
+    private func handleMeet(_ message: MeetCaptionMessage) {
+        let now = Date.now
+        switch message {
+        case .status(let captionsOn):
+            meetStatus.heartbeat(captionsOn: captionsOn, at: now)
+        case .caption(let caption):
+            meetStatus.caption(from: caption.speaker, at: now)
+            guard isRunning else { return }
+            updatePartnerSource(now: now)
+            guard partnerFromCaptions else { return }
+            applyCaptions(captionAssembler.receive(caption, at: now), at: now)
+        case .captionEnd(let id):
+            guard isRunning, partnerFromCaptions else { return }
+            applyCaptions(captionAssembler.end(id: id), at: now)
+        }
+    }
+
+    /// Откуда сейчас брать реплики собеседника. В режиме «Авто» — из субтитров Meet, пока расширение
+    /// их присылает: вкладку Meet свернули или субтитры выключили, и через несколько секунд снова слушаем системный звук.
+    private func updatePartnerSource(now: Date) {
+        let useCaptions: Bool
+        switch settings.partnerSource {
+        case .meetCaptions: useCaptions = settings.listenToPartner
+        case .auto: useCaptions = settings.listenToPartner && meetStatus.isActive(now: now)
+        case .systemAudio: useCaptions = false
+        }
+        guard useCaptions != partnerFromCaptions else { return }
+
+        // Недосказанное прежним источником закрываем, чтобы реплики двух источников не смешались.
+        if partnerFromCaptions {
+            applyCaptions(captionAssembler.flush(), at: now)
+        } else {
+            transcript.apply(speaker: .partner, text: "", isFinal: false, at: now)
+        }
+        captionAssembler.reset()
+        partnerFromCaptions = useCaptions
+        captionsGate.isOn = useCaptions
+    }
+
+    private func applyCaptions(_ outputs: [MeetCaptionAssembler.Output], at date: Date) {
+        for output in outputs {
+            switch output {
+            case .volatile(let name, let text):
+                transcript.apply(speaker: .partner, text: text, isFinal: false, at: date, name: name)
+            case .final(let name, let text):
+                transcript.apply(speaker: .partner, text: text, isFinal: true, at: date, name: name)
+                translateLastPartnerLine()
+            case .clearVolatile:
+                transcript.apply(speaker: .partner, text: "", isFinal: false, at: date)
+            }
         }
     }
 
@@ -355,5 +451,15 @@ final class AppModel {
         sessions.removeAll { $0.id == session.id }
         let url = Storage.sessionsDirectory.appendingPathComponent("\(session.id.uuidString).json")
         try? FileManager.default.removeItem(at: url)
+    }
+}
+
+/// Флаг для аудиопотока: идут ли сейчас реплики собеседника из субтитров Meet.
+private final class CaptionsGate: Sendable {
+    private let state = OSAllocatedUnfairLock(initialState: false)
+
+    var isOn: Bool {
+        get { state.withLock { $0 } }
+        set { state.withLock { $0 = newValue } }
     }
 }
