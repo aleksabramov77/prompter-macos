@@ -33,7 +33,7 @@ final class OverlayPanelController {
             backing: .buffered,
             defer: false
         )
-        panel.title = "Суфлёр"
+        panel.title = "Prompter"
         panel.titleVisibility = .hidden
         panel.titlebarAppearsTransparent = true
         panel.isFloatingPanel = true

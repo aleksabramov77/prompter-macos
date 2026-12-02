@@ -46,7 +46,7 @@ struct SessionRecord: Identifiable, Codable, Equatable, Sendable {
 
 enum SessionExporter {
     static func markdown(_ session: SessionRecord) -> String {
-        var out = "# Сессия Суфлёра — \(session.title)\n\n"
+        var out = "# Сессия Prompter — \(session.title)\n\n"
         let review = session.wordsToReview
         if !review.isEmpty {
             out += "## Слова на повторение\n\n"

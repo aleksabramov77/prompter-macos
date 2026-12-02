@@ -21,7 +21,7 @@ final class SystemAudioCapture: NSObject, SCStreamOutput, SCStreamDelegate {
             content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
         } catch {
             throw PrompterError.message(
-                "Нет доступа к системному звуку. Разрешите Суфлёру «Запись экрана и системного звука» в Системных настройках → Конфиденциальность и безопасность, затем перезапустите приложение."
+                "Нет доступа к системному звуку. Разрешите Prompter «Запись экрана и системного звука» в Системных настройках → Конфиденциальность и безопасность, затем перезапустите приложение."
             )
         }
         guard let display = content.displays.first else {

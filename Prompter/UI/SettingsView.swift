@@ -48,7 +48,7 @@ struct SettingsView: View {
             } header: {
                 Text("Тренировка")
             } footer: {
-                Text("Задания и проверку ответов делает Claude Code на рабочей подписке, API-кредиты не тратятся. Напоминание не приходит, пока занят микрофон или камера (идёт созвон), идёт сессия Суфлёра или экран заблокирован. Ещё одна защита — в macOS: System Settings → Notifications → Show Notifications: when mirroring or sharing the display → Notifications Off.")
+                Text("Задания и проверку ответов делает Claude Code на рабочей подписке, API-кредиты не тратятся. Напоминание не приходит, пока занят микрофон или камера (идёт созвон), идёт сессия Prompter или экран заблокирован. Ещё одна защита — в macOS: System Settings → Notifications → Show Notifications: when mirroring or sharing the display → Notifications Off.")
             }
 
             Section {

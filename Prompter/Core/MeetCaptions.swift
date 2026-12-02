@@ -1,6 +1,6 @@
 import Foundation
 
-/// Блок живых субтитров Google Meet от расширения «Суфлёр: субтитры Meet». Meet держит по блоку
+/// Блок живых субтитров Google Meet от расширения «Prompter: субтитры Meet». Meet держит по блоку
 /// на реплику говорящего и переписывает его текст, пока человек говорит.
 struct MeetCaption: Equatable, Sendable {
     var id: String

@@ -5,7 +5,7 @@ import Foundation
 
 /// Признаки того, что сейчас созвон или экран кому-то виден: тогда напоминать нельзя.
 enum CallDetector {
-    /// Кто слушает микрофон, но встречей не считается: сам Суфлёр и индикатор уровня в System Settings → Sound.
+    /// Кто слушает микрофон, но встречей не считается: сам Prompter и индикатор уровня в System Settings → Sound.
     static let ignoredRecorders: Set<String> = [
         "com.aleksandrabramov.Prompter",
         "com.apple.Sound-Settings.extension",

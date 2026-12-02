@@ -2,7 +2,7 @@ import Foundation
 import Network
 import os
 
-/// Принимает по WebSocket субтитры Google Meet от расширения Chrome «Суфлёр: субтитры Meet»
+/// Принимает по WebSocket субтитры Google Meet от расширения Chrome «Prompter: субтитры Meet»
 /// (папка MeetCaptionsExtension). Слушает только 127.0.0.1; веб-страницы не пускает, только расширения.
 final class MeetCaptionsServer: @unchecked Sendable {
     static let defaultPort: UInt16 = 48723

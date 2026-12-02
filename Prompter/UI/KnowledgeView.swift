@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Всё, что Суфлёр знает о проекте: описание, глоссарий и документы (RAG).
+/// Всё, что Prompter знает о проекте: описание, глоссарий и документы (RAG).
 struct KnowledgeView: View {
     @Environment(AppModel.self) private var model
 
@@ -21,7 +21,7 @@ struct KnowledgeView: View {
 
                 section(
                     "Глоссарий",
-                    hint: "По одному термину на строку: «выкатка = rollout», «дежурство — on-call». Суфлёр подскажет нужное слово, даже если вы скажете его по-русски."
+                    hint: "По одному термину на строку: «выкатка = rollout», «дежурство — on-call». Prompter подскажет нужное слово, даже если вы скажете его по-русски."
                 ) {
                     TextEditor(text: $settings.glossaryText)
                         .font(.body.monospaced())

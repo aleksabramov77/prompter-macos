@@ -34,7 +34,7 @@ final class AppModel {
     private(set) var micLevel: Float = -160
     private(set) var partnerLevel: Float = -160
     private(set) var sessions: [SessionRecord] = []
-    /// Связь с расширением «Суфлёр: субтитры Meet».
+    /// Связь с расширением «Prompter: субтитры Meet».
     private(set) var meetStatus = MeetCaptionsStatus()
     /// Реплики собеседника сейчас идут из субтитров Google Meet, а не из системного звука.
     private(set) var partnerFromCaptions = false

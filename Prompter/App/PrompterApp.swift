@@ -5,7 +5,7 @@ struct PrompterApp: App {
     @State private var model = AppModel()
 
     var body: some Scene {
-        Window("Суфлёр", id: "main") {
+        Window("Prompter", id: "main") {
             MainView()
                 .environment(model)
                 .frame(minWidth: 720, minHeight: 520)
@@ -66,7 +66,7 @@ struct MenuBarContent: View {
         Button("Окно подсказок") { model.toggleOverlay() }
         Divider()
         Button("Тренировка: \(model.study.today.done) из \(model.study.goal)") { model.showStudy() }
-        Button("Открыть Суфлёр") {
+        Button("Открыть Prompter") {
             openWindow(id: "main")
             NSApp.activate()
         }

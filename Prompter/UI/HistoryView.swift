@@ -100,7 +100,7 @@ private struct SessionDetail: View {
     private func export() {
         let panel = NSSavePanel()
         panel.allowedContentTypes = [UTType(filenameExtension: "md") ?? .plainText]
-        panel.nameFieldStringValue = "Суфлёр \(session.title).md"
+        panel.nameFieldStringValue = "Prompter \(session.title).md"
         guard panel.runModal() == .OK, let url = panel.url else { return }
         try? SessionExporter.markdown(session).write(to: url, atomically: true, encoding: .utf8)
     }

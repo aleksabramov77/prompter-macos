@@ -32,9 +32,9 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_HARDENED_RUNTIME: YES
-        INFOPLIST_KEY_CFBundleDisplayName: Суфлёр
+        INFOPLIST_KEY_CFBundleDisplayName: Prompter
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
-        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Суфлёр слушает вашу речь, чтобы подсказать слово, когда вы запнётесь. Звук обрабатывается на этом Mac и не сохраняется."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Prompter слушает вашу речь, чтобы подсказать слово, когда вы запнётесь. Звук обрабатывается на этом Mac и не сохраняется."
         INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "Речь распознаётся на этом Mac, чтобы понять, что вы хотите сказать."
   PrompterTests:
     type: bundle.unit-test

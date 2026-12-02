@@ -73,7 +73,7 @@ struct SessionView: View {
                     .frame(maxWidth: .infinity, minHeight: 200, maxHeight: .infinity)
             }
 
-            Text("Совет: в наушниках Суфлёр не путает ваш голос с голосом собеседника. Горячая клавиша ⌥⌘Space — подсказать сейчас.")
+            Text("Совет: в наушниках Prompter не путает ваш голос с голосом собеседника. Горячая клавиша ⌥⌘Space — подсказать сейчас.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -103,7 +103,7 @@ struct SessionView: View {
     }
 }
 
-/// Состояние расширения «Суфлёр: субтитры Meet»: пульс приходит раз в 5 секунд, поэтому строка
+/// Состояние расширения «Prompter: субтитры Meet»: пульс приходит раз в 5 секунд, поэтому строка
 /// перерисовывается по таймеру, чтобы заметить, что расширение замолчало.
 struct MeetCaptionsBadge: View {
     @Environment(AppModel.self) private var model

@@ -3,7 +3,7 @@ import Network
 import Testing
 @testable import Prompter
 
-/// Сервер поднимается на свободном порту, поэтому тесты не мешают запущенному Суфлёру.
+/// Сервер поднимается на свободном порту, поэтому тесты не мешают запущенному Prompter.
 struct MeetCaptionsServerTests {
     @Test func originCheckLetsInOnlyExtensionsAndLocalPrograms() {
         #expect(MeetCaptionsServer.isAllowed(origin: "chrome-extension://abcdefghijklmnop"))
