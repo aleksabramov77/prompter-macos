@@ -91,6 +91,14 @@ final class AppSettings {
     var openRouterModel: String { didSet { defaults.set(openRouterModel, forKey: "openRouterModel") } }
     var projectBrief: String { didSet { defaults.set(projectBrief, forKey: "projectBrief") } }
     var glossaryText: String { didSet { defaults.set(glossaryText, forKey: "glossaryText") } }
+    /// Заданий в день: 20 — это около 15 минут.
+    var studyGoal: Int { didSet { defaults.set(studyGoal, forKey: "studyGoal") } }
+    var studyReminders: Bool { didSet { defaults.set(studyReminders, forKey: "studyReminders") } }
+    /// Словарь из спецификаций (`vocab-all.json`), пусто — не брать.
+    var specVocabularyPath: String { didSet { defaults.set(specVocabularyPath, forKey: "specVocabularyPath") } }
+
+    static let defaultSpecVocabularyPath = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent("Projects/SDG/cupid-work/_reviews/english-study/vocab-all.json").path
 
     var apiKey: String {
         didSet { KeychainStore.write(apiKey, for: Self.apiKeyAccount) }
@@ -116,7 +124,13 @@ final class AppSettings {
             "openRouterModel": OpenRouterClient.defaultModel,
             "projectBrief": "",
             "glossaryText": "",
+            "studyGoal": 20,
+            "studyReminders": true,
+            "specVocabularyPath": Self.defaultSpecVocabularyPath,
         ])
+        studyGoal = defaults.integer(forKey: "studyGoal")
+        studyReminders = defaults.bool(forKey: "studyReminders")
+        specVocabularyPath = defaults.string(forKey: "specVocabularyPath") ?? Self.defaultSpecVocabularyPath
         speakingLocale = defaults.string(forKey: "speakingLocale") ?? "en-US"
         nativeLanguage = defaults.string(forKey: "nativeLanguage") ?? "ru"
         listenToPartner = defaults.bool(forKey: "listenToPartner")

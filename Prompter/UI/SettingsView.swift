@@ -36,6 +36,22 @@ struct SettingsView: View {
             }
 
             Section {
+                Stepper(value: $settings.studyGoal, in: 5...60, step: 5) {
+                    LabeledContent("Заданий в день", value: "\(settings.studyGoal) · около \(Int((Double(settings.studyGoal) * 0.75).rounded())) мин")
+                }
+                Toggle("Напоминать в 11:30, 15:00 и 18:30", isOn: $settings.studyReminders)
+                Button("Показать пробное напоминание") {
+                    Task { await model.study.sendTestReminder() }
+                }
+                TextField("Словарь из спецификаций (vocab-all.json)", text: $settings.specVocabularyPath)
+                    .font(.body.monospaced())
+            } header: {
+                Text("Тренировка")
+            } footer: {
+                Text("Задания и проверку ответов делает Claude Code на рабочей подписке, API-кредиты не тратятся. Напоминание не приходит, пока занят микрофон или камера (идёт созвон), идёт сессия Суфлёра или экран заблокирован. Ещё одна защита — в macOS: System Settings → Notifications → Show Notifications: when mirroring or sharing the display → Notifications Off.")
+            }
+
+            Section {
                 Picker("Провайдер", selection: $settings.cloudProvider) {
                     ForEach(AppSettings.CloudProvider.allCases) { Text($0.title).tag($0) }
                 }

@@ -15,6 +15,16 @@ enum Storage {
         return url
     }
 
+    static var studyDirectory: URL {
+        let url = directory.appendingPathComponent("Study", isDirectory: true)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
+    static var studyStateURL: URL {
+        studyDirectory.appendingPathComponent("study.json")
+    }
+
     static var knowledgeIndexURL: URL {
         directory.appendingPathComponent("knowledge-index.json")
     }

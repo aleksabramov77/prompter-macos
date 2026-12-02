@@ -16,6 +16,11 @@ final class AppModel {
 
     let settings = AppSettings()
     let knowledge = KnowledgeBase()
+    let study: StudyModel
+    /// Открытая вкладка главного окна.
+    var selectedTab: MainTab = .session
+    /// Открывает главное окно; ставит его вид, у которого есть `openWindow`.
+    var openMainWindow: () -> Void = {}
 
     private(set) var status: Status = .idle
     private(set) var transcript = LiveTranscript()
@@ -54,11 +59,29 @@ final class AppModel {
     private var hotKey: GlobalHotKey?
 
     init() {
+        study = StudyModel(settings: settings)
         loadSessions()
+        study.sessionsProvider = { [weak self] in self?.sessions ?? [] }
+        study.isSessionRunning = { [weak self] in
+            guard let self else { return false }
+            switch self.status {
+            case .starting, .running: return true
+            case .idle, .failed: return false
+            }
+        }
+        study.openStudyTab = { [weak self] in self?.showStudy() }
+        study.startBackground()
         hotKey = GlobalHotKey { [weak self] in
             self?.hotKeyPressed()
         }
         startMeetServer()
+    }
+
+    func showStudy() {
+        selectedTab = .study
+        openMainWindow()
+        NSApp.activate()
+        if study.current == nil, study.feedback == nil { study.next() }
     }
 
     // MARK: - Сессия
