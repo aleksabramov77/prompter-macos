@@ -151,10 +151,10 @@ enum StudySources {
 
 /// Когда можно показать напоминание: только в своё окно и только если никто не видит экран.
 struct ReminderPolicy: Equatable, Sendable {
-    /// Минуты от полуночи, после которых можно напомнить.
-    var slots: [Int] = [11 * 60 + 30, 15 * 60, 18 * 60 + 30]
+    /// Минуты от полуночи, после которых можно напомнить: каждый час с 11:00 до 20:00.
+    var slots: [Int] = Array(stride(from: 11 * 60, through: 20 * 60, by: 60))
     /// Сколько минут после начала окна напоминание ещё уместно.
-    var window = 150
+    var window = 60
     var goal = 20
 
     struct Situation: Equatable, Sendable {

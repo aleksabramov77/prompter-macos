@@ -209,12 +209,18 @@ struct ReminderPolicyTests {
         .init(minutesNow: minutes, doneToday: done, sentToday: sent, hasExercises: hasExercises, inCall: inCall, sessionRunning: session, screenLocked: locked)
     }
 
-    @Test func remindsInsideTheSlotOnce() {
-        #expect(policy.slotToRemind(situation(at: 11 * 60)) == nil)
-        #expect(policy.slotToRemind(situation(at: 11 * 60 + 40)) == 11 * 60 + 30)
-        #expect(policy.slotToRemind(situation(at: 11 * 60 + 40, sent: [11 * 60 + 30])) == nil)
-        #expect(policy.slotToRemind(situation(at: 15 * 60 + 5, sent: [11 * 60 + 30])) == 15 * 60)
-        #expect(policy.slotToRemind(situation(at: 23 * 60)) == nil)
+    @Test func remindsOncePerHourFromElevenToEight() {
+        #expect(policy.slotToRemind(situation(at: 10 * 60 + 59)) == nil)
+        #expect(policy.slotToRemind(situation(at: 11 * 60)) == 11 * 60)
+        #expect(policy.slotToRemind(situation(at: 11 * 60 + 40, sent: [11 * 60])) == nil)
+        #expect(policy.slotToRemind(situation(at: 12 * 60 + 5, sent: [11 * 60])) == 12 * 60)
+        #expect(policy.slotToRemind(situation(at: 20 * 60 + 30)) == 20 * 60)
+        #expect(policy.slotToRemind(situation(at: 21 * 60)) == nil)
+    }
+
+    @Test func missedHourDuringMeetingIsNotSentLater() {
+        #expect(policy.slotToRemind(situation(at: 14 * 60 + 10, inCall: true)) == nil)
+        #expect(policy.slotToRemind(situation(at: 15 * 60 + 2)) == 15 * 60)
     }
 
     @Test func staysQuietDuringCallsSessionsAndLock() {
@@ -228,5 +234,12 @@ struct ReminderPolicyTests {
         let minutes = 18 * 60 + 40
         #expect(policy.slotToRemind(situation(at: minutes, done: 20)) == nil)
         #expect(policy.slotToRemind(situation(at: minutes, hasExercises: false)) == nil)
+    }
+}
+
+struct StudyReminderTextTests {
+    @Test @MainActor func tasksWordAgreesWithNumber() {
+        #expect([1, 2, 5, 11, 14, 21, 22, 25, 101].map(StudyModel.tasksWord) ==
+            ["задание", "задания", "заданий", "заданий", "заданий", "задание", "задания", "заданий", "задание"])
     }
 }

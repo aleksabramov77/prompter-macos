@@ -39,7 +39,7 @@ struct SettingsView: View {
                 Stepper(value: $settings.studyGoal, in: 5...60, step: 5) {
                     LabeledContent("Заданий в день", value: "\(settings.studyGoal) · около \(Int((Double(settings.studyGoal) * 0.75).rounded())) мин")
                 }
-                Toggle("Напоминать в 11:30, 15:00 и 18:30", isOn: $settings.studyReminders)
+                Toggle("Напоминать раз в час с 11:00 до 20:00, кроме встреч", isOn: $settings.studyReminders)
                 Button("Показать пробное напоминание") {
                     Task { await model.study.sendTestReminder() }
                 }

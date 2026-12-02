@@ -198,8 +198,17 @@ final class StudyModel {
         markReminder(slot, now: now)
         let left = goal - today.done
         let minutes = max(1, Int((Double(left) * 0.75).rounded()))
-        await notifier.send(title: "Тренировка английского", body: "Осталось \(left) заданий, около \(minutes) мин. Нажмите, чтобы начать.")
+        await notifier.send(title: "Пора позаниматься английским", body: "Осталось \(left) \(Self.tasksWord(left)) на сегодня, около \(minutes) мин.")
         lastReminder = now.formatted(date: .omitted, time: .shortened)
+    }
+
+    static func tasksWord(_ count: Int) -> String {
+        let lastTwo = count % 100
+        let last = count % 10
+        if (11...14).contains(lastTwo) { return "заданий" }
+        if last == 1 { return "задание" }
+        if (2...4).contains(last) { return "задания" }
+        return "заданий"
     }
 
     private func markReminder(_ slot: Int, now: Date) {
