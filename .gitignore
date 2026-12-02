@@ -1,6 +1,7 @@
 *.xcodeproj/
 DerivedData/
 build/
+build.noindex/
 .DS_Store
 xcuserdata/
 .claude/worktrees/

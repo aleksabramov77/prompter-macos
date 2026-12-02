@@ -29,11 +29,11 @@ open Prompter.xcodeproj      # затем ⌘R в Xcode
 Или без Xcode-интерфейса:
 
 ```bash
-xcodebuild -project Prompter.xcodeproj -scheme Prompter -derivedDataPath build build
-open build/Build/Products/Debug/Prompter.app
+xcodebuild -project Prompter.xcodeproj -scheme Prompter -derivedDataPath build.noindex build
+open build.noindex/Build/Products/Debug/Prompter.app
 ```
 
-Тесты: `xcodebuild test -project Prompter.xcodeproj -scheme Prompter -destination 'platform=macOS' -derivedDataPath build`.
+Тесты: `xcodebuild test -project Prompter.xcodeproj -scheme Prompter -destination 'platform=macOS' -derivedDataPath build.noindex`.
 
 ### Первый запуск
 

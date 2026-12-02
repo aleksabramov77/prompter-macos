@@ -24,11 +24,11 @@
 cd /Users/aleksandrabramov/Projects/My/Prompter
 git branch --show-current               # должно быть feature/openrouter
 xcodegen generate                       # .xcodeproj генерируется, руками не правим
-xcodebuild test -project Prompter.xcodeproj -scheme Prompter -destination 'platform=macOS' -derivedDataPath build
-xcodebuild build -project Prompter.xcodeproj -scheme Prompter -destination 'platform=macOS' -derivedDataPath build
+xcodebuild test -project Prompter.xcodeproj -scheme Prompter -destination 'platform=macOS' -derivedDataPath build.noindex
+xcodebuild build -project Prompter.xcodeproj -scheme Prompter -destination 'platform=macOS' -derivedDataPath build.noindex
 # установить и запустить:
 pkill -f "/Applications/Prompter.app/Contents/MacOS/Prompter"; rm -rf /Applications/Prompter.app
-cp -R build/Build/Products/Debug/Prompter.app /Applications/ && open /Applications/Prompter.app
+cp -R build.noindex/Build/Products/Debug/Prompter.app /Applications/ && open /Applications/Prompter.app
 ```
 Сейчас проходят 64 теста. Сборка подписана ad-hoc, поэтому после переустановки macOS может заново спросить доступ к микрофону и записи экрана. Нажимает пользователь.
 
@@ -78,7 +78,7 @@ cd /Users/aleksandrabramov/Projects/My/Prompter && cat <<'MSG' | CLAUDE_CONFIG_D
 
 Задача:
 1. Проект /Users/aleksandrabramov/Projects/My/Prompter, ветка feature/openrouter. Новые коммиты: git log origin/feature/openrouter..HEAD, изменения: git diff origin/feature/openrouter.
-2. Проверь сборку и тесты: xcodegen generate, затем xcodebuild test -project Prompter.xcodeproj -scheme Prompter -destination 'platform=macOS' -derivedDataPath build.
+2. Проверь сборку и тесты: xcodegen generate, затем xcodebuild test -project Prompter.xcodeproj -scheme Prompter -destination 'platform=macOS' -derivedDataPath build.noindex.
 3. Проверь по ~/.claude-second/CLAUDE.md: remote — aleksabramov77 через github-personal, автор коммитов — aleksabramov77@gmail.com.
 4. Если всё в порядке: git push origin feature/openrouter. В main не пушь и ничего не сливай.
 5. Ответь коротко: что запушено (хеши) или почему не запушено.

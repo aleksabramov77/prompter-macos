@@ -30,6 +30,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.aleksandrabramov.Prompter
         PRODUCT_NAME: Prompter
         GENERATE_INFOPLIST_FILE: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_HARDENED_RUNTIME: YES
         INFOPLIST_KEY_CFBundleDisplayName: Суфлёр
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
