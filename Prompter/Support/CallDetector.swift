@@ -5,10 +5,54 @@ import Foundation
 
 /// Признаки того, что сейчас созвон или экран кому-то виден: тогда напоминать нельзя.
 enum CallDetector {
+    /// Кто слушает микрофон, но встречей не считается: сам Суфлёр и индикатор уровня в System Settings → Sound.
+    static let ignoredRecorders: Set<String> = [
+        "com.aleksandrabramov.Prompter",
+        "com.apple.Sound-Settings.extension",
+    ]
+
     /// Какое-то приложение пишет с микрофона (Meet, Zoom, Slack-хаддл…).
     static var isMicrophoneInUse: Bool {
-        audioDevices().contains { device in
+        if let recorders = inputRecorders() {
+            return recorders.contains { !ignoredRecorders.contains($0) }
+        }
+        return audioDevices().contains { device in
             hasInput(device) && isRunningSomewhere(device)
+        }
+    }
+
+    /// Bundle id процессов, которые сейчас пишут с микрофона, или nil, если система не отдала список.
+    static func inputRecorders() -> [String]? {
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyProcessObjectList,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var size: UInt32 = 0
+        guard AudioObjectGetPropertyDataSize(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size) == noErr else { return nil }
+        var processes = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
+        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &processes) == noErr else { return nil }
+
+        return processes.compactMap { process -> String? in
+            var runningAddress = AudioObjectPropertyAddress(
+                mSelector: kAudioProcessPropertyIsRunningInput,
+                mScope: kAudioObjectPropertyScopeGlobal,
+                mElement: kAudioObjectPropertyElementMain
+            )
+            var running: UInt32 = 0
+            var runningSize = UInt32(MemoryLayout<UInt32>.size)
+            guard AudioObjectGetPropertyData(process, &runningAddress, 0, nil, &runningSize, &running) == noErr, running != 0 else { return nil }
+
+            var bundleAddress = AudioObjectPropertyAddress(
+                mSelector: kAudioProcessPropertyBundleID,
+                mScope: kAudioObjectPropertyScopeGlobal,
+                mElement: kAudioObjectPropertyElementMain
+            )
+            var bundle: Unmanaged<CFString>?
+            var bundleSize = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+            guard AudioObjectGetPropertyData(process, &bundleAddress, 0, nil, &bundleSize, &bundle) == noErr,
+                  let id = bundle?.takeRetainedValue() as String?, !id.isEmpty else { return "unknown" }
+            return id
         }
     }
 
