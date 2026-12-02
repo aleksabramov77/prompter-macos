@@ -243,3 +243,13 @@ struct StudyReminderTextTests {
             ["задание", "задания", "заданий", "заданий", "заданий", "задание", "задания", "заданий", "задание"])
     }
 }
+
+struct TextScaleTests {
+    @Test func clampsAndRoundsToSteps() {
+        #expect(TextScale.clamp(1.24) == 1.2)
+        #expect(abs(TextScale.clamp(1.26) - 1.3) < 0.0001)
+        #expect(TextScale.clamp(0.1) == TextScale.range.lowerBound)
+        #expect(TextScale.clamp(5) == TextScale.range.upperBound)
+        #expect(TextScale.clamp(0) == TextScale.range.lowerBound)
+    }
+}

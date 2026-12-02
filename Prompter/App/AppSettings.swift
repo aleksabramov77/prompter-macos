@@ -96,6 +96,8 @@ final class AppSettings {
     var studyReminders: Bool { didSet { defaults.set(studyReminders, forKey: "studyReminders") } }
     /// Словарь из спецификаций (`vocab-all.json`), пусто — не брать.
     var specVocabularyPath: String { didSet { defaults.set(specVocabularyPath, forKey: "specVocabularyPath") } }
+    /// Множитель размера текста в окнах, кнопки «A− A+» в углу окна.
+    var textScale: Double { didSet { defaults.set(textScale, forKey: "textScale") } }
 
     static let defaultSpecVocabularyPath = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Projects/SDG/cupid-work/_reviews/english-study/vocab-all.json").path
@@ -127,7 +129,9 @@ final class AppSettings {
             "studyGoal": 20,
             "studyReminders": true,
             "specVocabularyPath": Self.defaultSpecVocabularyPath,
+            "textScale": TextScale.standard,
         ])
+        textScale = TextScale.clamp(defaults.double(forKey: "textScale"))
         studyGoal = defaults.integer(forKey: "studyGoal")
         studyReminders = defaults.bool(forKey: "studyReminders")
         specVocabularyPath = defaults.string(forKey: "specVocabularyPath") ?? Self.defaultSpecVocabularyPath

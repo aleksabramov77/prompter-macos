@@ -25,7 +25,7 @@ struct OverlayView: View {
                 .fill(model.isRunning ? Color.green : Color.secondary)
                 .frame(width: 8, height: 8)
             Text(model.isRunning ? "Слушаю" : "Пауза")
-                .font(.caption.weight(.semibold))
+                .scaledFont(.caption, weight: .semibold)
                 .foregroundStyle(.secondary)
             Spacer()
             if model.isSuggesting {
@@ -51,16 +51,16 @@ struct OverlayView: View {
             VStack(alignment: .leading, spacing: 4) {
                 if let name {
                     Text(name)
-                        .font(.caption.weight(.semibold))
+                        .scaledFont(.caption, weight: .semibold)
                         .foregroundStyle(.secondary)
                 }
                 Text(volatile ?? last?.text ?? "")
-                    .font(.callout)
+                    .scaledFont(.callout)
                     .foregroundStyle(.secondary)
                     .lineLimit(3)
                 if volatile == nil, let last, let translation = model.partnerTranslations[last.id] {
                     Text(translation)
-                        .font(.callout)
+                        .scaledFont(.callout)
                         .foregroundStyle(.primary.opacity(0.8))
                         .lineLimit(3)
                 }
@@ -73,7 +73,7 @@ struct OverlayView: View {
         let mine = model.transcript.currentUtterance(of: .me, maxCharacters: 160)
         if !mine.isEmpty {
             Text(mine + " …")
-                .font(.title3)
+                .scaledFont(.title3)
                 .lineLimit(2)
                 .truncationMode(.head)
         }
@@ -83,14 +83,14 @@ struct OverlayView: View {
     private var suggestionsBlock: some View {
         if let error = model.suggestionError {
             Label(error, systemImage: "exclamationmark.triangle")
-                .font(.callout)
+                .scaledFont(.callout)
                 .foregroundStyle(.orange)
         }
         if model.suggestions.isEmpty {
             Text(model.isRunning
                  ? "Говорите. Когда запнётесь, здесь появятся слова и фразы."
                  : "Начните сессию в главном окне или в меню.")
-                .font(.callout)
+                .scaledFont(.callout)
                 .foregroundStyle(.secondary)
         } else {
             WordCloud(words: model.suggestions.words) { model.copyToClipboard($0) }
@@ -100,7 +100,7 @@ struct OverlayView: View {
                         model.copyToClipboard(phrase)
                     } label: {
                         Text("… " + phrase)
-                            .font(.title3.weight(.medium))
+                            .scaledFont(.title3, weight: .medium)
                             .multilineTextAlignment(.leading)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -110,7 +110,7 @@ struct OverlayView: View {
             }
             if !model.suggestionSource.isEmpty {
                 Text(model.suggestionSource)
-                    .font(.caption2)
+                    .scaledFont(.caption2)
                     .foregroundStyle(.tertiary)
             }
         }
@@ -121,6 +121,7 @@ struct OverlayView: View {
 struct WordCloud: View {
     var words: [WeightedWord]
     var onTap: (String) -> Void
+    @Environment(\.textScale) private var scale
 
     var body: some View {
         FlowLayout(spacing: 10, lineSpacing: 6) {
@@ -129,7 +130,7 @@ struct WordCloud: View {
                     onTap(word.text)
                 } label: {
                     Text(word.text)
-                        .font(.system(size: 14 + 16 * word.score, weight: word.score > 0.7 ? .bold : .medium, design: .rounded))
+                        .font(.system(size: (14 + 16 * word.score) * scale, weight: word.score > 0.7 ? .bold : .medium, design: .rounded))
                         .foregroundStyle(Color.accentColor.opacity(0.5 + 0.5 * word.score))
                 }
                 .buttonStyle(.plain)

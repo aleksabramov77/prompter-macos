@@ -13,7 +13,7 @@ struct HistoryView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(session.title)
                     Text("Запинок: \(session.stuck.count)")
-                        .font(.caption)
+                        .scaledFont(.caption)
                         .foregroundStyle(.secondary)
                 }
                 .contextMenu {
@@ -45,7 +45,7 @@ private struct SessionDetail: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 HStack {
-                    Text(session.title).font(.title2.weight(.semibold))
+                    Text(session.title).scaledFont(.title2, weight: .semibold)
                     Spacer()
                     Button("Скопировать Markdown") {
                         model.copyToClipboard(SessionExporter.markdown(session))
@@ -54,7 +54,7 @@ private struct SessionDetail: View {
                 }
 
                 if !session.wordsToReview.isEmpty {
-                    Text("Слова на повторение").font(.headline)
+                    Text("Слова на повторение").scaledFont(.headline)
                     FlowLayout(spacing: 8, lineSpacing: 6) {
                         ForEach(session.wordsToReview, id: \.self) { word in
                             Text(word)
@@ -66,7 +66,7 @@ private struct SessionDetail: View {
                 }
 
                 if !session.stuck.isEmpty {
-                    Text("Где я запнулся").font(.headline)
+                    Text("Где я запнулся").scaledFont(.headline)
                     ForEach(session.stuck) { moment in
                         VStack(alignment: .leading, spacing: 4) {
                             Text(moment.utterance.isEmpty ? "(в начале фразы)" : moment.utterance)
@@ -85,7 +85,7 @@ private struct SessionDetail: View {
                 }
 
                 if !session.transcript.isEmpty {
-                    Text("Расшифровка").font(.headline)
+                    Text("Расшифровка").scaledFont(.headline)
                     ForEach(session.transcript) { line in
                         Text(line.displayName + ": " + line.text)
                             .textSelection(.enabled)

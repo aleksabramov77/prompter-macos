@@ -43,7 +43,7 @@ final class OverlayPanelController {
         panel.isReleasedWhenClosed = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.backgroundColor = .clear
-        panel.contentView = NSHostingView(rootView: OverlayView().environment(model))
+        panel.contentView = NSHostingView(rootView: ScaledRoot { OverlayView() }.environment(model))
         panel.setFrameAutosaveName("PrompterOverlay")
         if !panel.setFrameUsingName("PrompterOverlay"), let screen = NSScreen.main {
             let visible = screen.visibleFrame

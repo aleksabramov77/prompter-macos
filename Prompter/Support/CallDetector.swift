@@ -5,10 +5,12 @@ import Foundation
 
 /// Признаки того, что сейчас созвон или экран кому-то виден: тогда напоминать нельзя.
 enum CallDetector {
-    /// Кто слушает микрофон, но встречей не считается: сам Prompter и индикатор уровня в System Settings → Sound.
+    /// Кто слушает микрофон, но встречей не считается: сам Prompter, индикатор уровня
+    /// в System Settings → Sound и голосовой ввод Claude Code.
     static let ignoredRecorders: Set<String> = [
         "com.aleksandrabramov.Prompter",
         "com.apple.Sound-Settings.extension",
+        "com.anthropic.claude-code",
     ]
 
     /// Какое-то приложение пишет с микрофона (Meet, Zoom, Slack-хаддл…).

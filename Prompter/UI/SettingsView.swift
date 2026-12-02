@@ -29,7 +29,7 @@ struct SettingsView: View {
                         Text("Пауза до подсказки")
                     }
                     Text(String(format: "%.1f с тишины после незаконченной фразы", settings.pauseThreshold))
-                        .font(.caption)
+                        .scaledFont(.caption)
                         .foregroundStyle(.secondary)
                 }
                 Toggle("Скрывать окно подсказок от демонстрации экрана", isOn: $settings.hideFromScreenSharing)
@@ -44,7 +44,7 @@ struct SettingsView: View {
                     Task { await model.study.sendTestReminder() }
                 }
                 TextField("Словарь из спецификаций (vocab-all.json)", text: $settings.specVocabularyPath)
-                    .font(.body.monospaced())
+                    .scaledFont(.body, design: .monospaced)
             } header: {
                 Text("Тренировка")
             } footer: {
@@ -69,7 +69,7 @@ struct SettingsView: View {
                         }
                     }
                     TextField("Или ID любой модели с openrouter.ai/models", text: $settings.openRouterModel)
-                        .font(.body.monospaced())
+                        .scaledFont(.body, design: .monospaced)
                 case .anthropic:
                     KeyField(
                         placeholder: "API-ключ Anthropic (sk-ant-…)",
@@ -117,7 +117,7 @@ private struct KeyField: View {
                 .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines) == stored)
             }
             Text(stored.isEmpty ? "Ключ не задан" : "Ключ сохранён в Связке ключей")
-                .font(.caption)
+                .scaledFont(.caption)
                 .foregroundStyle(stored.isEmpty ? Color.orange : Color.secondary)
         }
         .onAppear { draft = stored }

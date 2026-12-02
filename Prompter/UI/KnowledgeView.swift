@@ -15,7 +15,7 @@ struct KnowledgeView: View {
                     hint: "Пара абзацев: чем занимается проект, ваша роль, текущие задачи и проблемы. Подставляется в каждую подсказку."
                 ) {
                     TextEditor(text: $settings.projectBrief)
-                        .font(.body)
+                        .scaledFont(.body)
                         .frame(minHeight: 110)
                 }
 
@@ -24,7 +24,7 @@ struct KnowledgeView: View {
                     hint: "По одному термину на строку: «выкатка = rollout», «дежурство — on-call». Prompter подскажет нужное слово, даже если вы скажете его по-русски."
                 ) {
                     TextEditor(text: $settings.glossaryText)
-                        .font(.body.monospaced())
+                        .scaledFont(.body, design: .monospaced)
                         .frame(minHeight: 130)
                 }
 
@@ -45,7 +45,7 @@ struct KnowledgeView: View {
                                 .foregroundStyle(.secondary)
                         }
                         if let error = knowledge.lastError {
-                            Text(error).foregroundStyle(.orange).font(.callout)
+                            Text(error).foregroundStyle(.orange).scaledFont(.callout)
                         }
                         ForEach(knowledge.index.sources, id: \.self) { source in
                             HStack {
@@ -67,7 +67,7 @@ struct KnowledgeView: View {
                 }
 
                 Text("Документы и глоссарий используются локальной моделью частично (у неё маленький контекст), а Claude — полностью. В облако уходят только фрагменты, найденные для конкретной подсказки.")
-                    .font(.caption)
+                    .scaledFont(.caption)
                     .foregroundStyle(.secondary)
             }
             .padding(20)
@@ -76,8 +76,8 @@ struct KnowledgeView: View {
 
     private func section<Content: View>(_ title: String, hint: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.headline)
-            Text(hint).font(.callout).foregroundStyle(.secondary)
+            Text(title).scaledFont(.headline)
+            Text(hint).scaledFont(.callout).foregroundStyle(.secondary)
             content()
         }
     }

@@ -39,7 +39,7 @@ struct StudyView: View {
         return HStack(alignment: .firstTextBaseline, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Сегодня \(today.done) из \(study.goal)")
-                    .font(.title2.weight(.semibold))
+                    .scaledFont(.title2, weight: .semibold)
                 ProgressView(value: Double(min(today.done, study.goal)), total: Double(study.goal))
                     .frame(maxWidth: 260)
             }
@@ -54,8 +54,8 @@ struct StudyView: View {
 
     private func stat(_ title: String, _ value: String) -> some View {
         VStack(alignment: .trailing, spacing: 2) {
-            Text(value).font(.headline.monospacedDigit())
-            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(value).scaledFont(.headline, monospacedDigit: true)
+            Text(title).scaledFont(.caption).foregroundStyle(.secondary)
         }
     }
 
@@ -90,10 +90,10 @@ struct StudyView: View {
     private func exerciseCard(_ exercise: StudyExercise) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(exercise.kind.title.uppercased())
-                .font(.caption.weight(.semibold))
+                .scaledFont(.caption, weight: .semibold)
                 .foregroundStyle(.secondary)
             Text(exercise.prompt)
-                .font(.title3)
+                .scaledFont(.title3)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
             if !exercise.hint.isEmpty, exercise.kind == .cloze {
@@ -134,7 +134,7 @@ struct StudyView: View {
         return VStack(alignment: .leading, spacing: 8) {
             TextField(isLong ? "Напишите по-английски" : "Слово", text: $input, axis: isLong ? .vertical : .horizontal)
                 .textFieldStyle(.roundedBorder)
-                .font(.title3)
+                .scaledFont(.title3)
                 .lineLimit(isLong ? 2...5 : 1...1)
                 .focused($inputFocused)
                 .disabled(study.feedback != nil || study.isJudging)
@@ -150,7 +150,7 @@ struct StudyView: View {
                     ProgressView().controlSize(.small)
                     Text("Проверяю…").foregroundStyle(.secondary)
                 } else if isLong {
-                    Text("⌘↩ — проверить").font(.caption).foregroundStyle(.secondary)
+                    Text("⌘↩ — проверить").scaledFont(.caption).foregroundStyle(.secondary)
                 }
             }
         }
@@ -171,7 +171,7 @@ struct StudyView: View {
         VStack(alignment: .leading, spacing: 10) {
             if feedback.needsSelfCheck {
                 Label("Сравните с образцом", systemImage: "questionmark.circle")
-                    .font(.headline)
+                    .scaledFont(.headline)
             } else {
                 verdictLabel(feedback.verdict)
             }
@@ -188,7 +188,7 @@ struct StudyView: View {
             if let term = study.term(for: exercise) {
                 let translation = term.translation.isEmpty ? "" : " — \(term.translation)"
                 Text("\(term.term)\(translation) · \(term.source.title)")
-                    .font(.callout.weight(.medium))
+                    .scaledFont(.callout, weight: .medium)
             }
             if !exercise.explanation.isEmpty {
                 Text(exercise.explanation)
@@ -214,9 +214,9 @@ struct StudyView: View {
 
     private func verdictLabel(_ verdict: AnswerVerdict) -> some View {
         switch verdict {
-        case .correct: Label("Верно", systemImage: "checkmark.circle.fill").font(.headline).foregroundStyle(.green)
-        case .almost: Label("Почти: есть опечатка", systemImage: "checkmark.circle").font(.headline).foregroundStyle(.orange)
-        case .wrong: Label("Пока нет", systemImage: "arrow.uturn.backward.circle").font(.headline).foregroundStyle(.red)
+        case .correct: Label("Верно", systemImage: "checkmark.circle.fill").scaledFont(.headline).foregroundStyle(.green)
+        case .almost: Label("Почти: есть опечатка", systemImage: "checkmark.circle").scaledFont(.headline).foregroundStyle(.orange)
+        case .wrong: Label("Пока нет", systemImage: "arrow.uturn.backward.circle").scaledFont(.headline).foregroundStyle(.red)
         }
     }
 
@@ -231,8 +231,8 @@ struct StudyView: View {
 
     private func row(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
-            Text(value).font(.title3).textSelection(.enabled)
+            Text(title).scaledFont(.caption).foregroundStyle(.secondary)
+            Text(value).scaledFont(.title3).textSelection(.enabled)
         }
     }
 
@@ -249,13 +249,13 @@ struct StudyView: View {
             }
             if let problem = study.problem {
                 Text(problem)
-                    .font(.caption)
+                    .scaledFont(.caption)
                     .foregroundStyle(.red)
                     .lineLimit(2)
             }
             Spacer()
             Text("Слов: \(study.termCount) · заданий: \(study.exerciseCount)")
-                .font(.caption)
+                .scaledFont(.caption)
                 .foregroundStyle(.secondary)
         }
     }

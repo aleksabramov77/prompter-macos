@@ -53,7 +53,7 @@ struct SessionView: View {
                     if settings.listenToPartner {
                         if model.partnerFromCaptions {
                             Label("Собеседник: субтитры Meet", systemImage: "captions.bubble.fill")
-                                .font(.caption)
+                                .scaledFont(.caption)
                                 .foregroundStyle(.secondary)
                         } else {
                             LevelMeter(title: "Собеседник", level: model.partnerLevel)
@@ -65,7 +65,7 @@ struct SessionView: View {
             ForEach(model.warnings, id: \.self) { warning in
                 Label(warning, systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.orange)
-                    .font(.callout)
+                    .scaledFont(.callout)
             }
 
             GroupBox("Расшифровка") {
@@ -74,7 +74,7 @@ struct SessionView: View {
             }
 
             Text("Совет: в наушниках Prompter не путает ваш голос с голосом собеседника. Горячая клавиша ⌥⌘Space — подсказать сейчас.")
-                .font(.caption)
+                .scaledFont(.caption)
                 .foregroundStyle(.secondary)
         }
         .padding(20)
@@ -126,7 +126,7 @@ struct MeetCaptionsBadge: View {
                     .help("Установите расширение из папки MeetCaptionsExtension и откройте созвон в Google Meet.")
             }
         }
-        .font(.callout)
+        .scaledFont(.callout)
         .lineLimit(2)
     }
 
@@ -142,7 +142,7 @@ struct LevelMeter: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(title).scaledFont(.caption).foregroundStyle(.secondary)
             ProgressView(value: Double(max(0, min(1, (level + 60) / 60))))
                 .frame(width: 120)
         }
@@ -180,7 +180,7 @@ struct TranscriptList: View {
     private func row(speaker: Speaker, title: String, text: String, translation: String?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
-                .font(.caption.weight(.semibold))
+                .scaledFont(.caption, weight: .semibold)
                 .foregroundStyle(speaker == .me ? Color.accentColor : .secondary)
             Text(text).textSelection(.enabled)
             if let translation {

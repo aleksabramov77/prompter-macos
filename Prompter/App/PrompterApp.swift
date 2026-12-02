@@ -31,13 +31,16 @@ struct MainView: View {
 
     var body: some View {
         @Bindable var model = model
-        TabView(selection: $model.selectedTab) {
-            Tab("Сессия", systemImage: "waveform", value: MainTab.session) { SessionView() }
-            Tab("Тренировка", systemImage: "graduationcap", value: MainTab.study) { StudyView() }
-            Tab("Знания", systemImage: "books.vertical", value: MainTab.knowledge) { KnowledgeView() }
-            Tab("История", systemImage: "clock.arrow.circlepath", value: MainTab.history) { HistoryView() }
-            Tab("Настройки", systemImage: "gearshape", value: MainTab.settings) { SettingsView() }
+        ScaledRoot {
+            TabView(selection: $model.selectedTab) {
+                Tab("Сессия", systemImage: "waveform", value: MainTab.session) { SessionView() }
+                Tab("Тренировка", systemImage: "graduationcap", value: MainTab.study) { StudyView() }
+                Tab("Знания", systemImage: "books.vertical", value: MainTab.knowledge) { KnowledgeView() }
+                Tab("История", systemImage: "clock.arrow.circlepath", value: MainTab.history) { HistoryView() }
+                Tab("Настройки", systemImage: "gearshape", value: MainTab.settings) { SettingsView() }
+            }
         }
+        .overlay(alignment: .bottomTrailing) { TextScaleControl() }
     }
 }
 
