@@ -130,7 +130,7 @@ struct StudyView: View {
     }
 
     private func answerField(_ exercise: StudyExercise) -> some View {
-        let isLong = exercise.kind == .compose || exercise.kind == .answer || exercise.kind == .translate
+        let isLong = exercise.kind.isWriting
         return VStack(alignment: .leading, spacing: 8) {
             TextField(isLong ? "Напишите по-английски" : "Слово", text: $input, axis: isLong ? .vertical : .horizontal)
                 .textFieldStyle(.roundedBorder)
@@ -179,6 +179,14 @@ struct StudyView: View {
             if !feedback.better.isEmpty, StudyDeck.normalize(feedback.better) != StudyDeck.normalize(input) {
                 row("Лучше так", feedback.better)
             }
+            if !feedback.alternatives.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Можно ещё так").scaledFont(.caption).foregroundStyle(.secondary)
+                    ForEach(feedback.alternatives, id: \.self) { alternative in
+                        Text("• \(alternative)").scaledFont(.title3).textSelection(.enabled)
+                    }
+                }
+            }
             if feedback.verdict != .correct || exercise.kind.needsJudge {
                 row(exercise.kind.needsJudge ? "Образец" : "Ответ", feedback.answer.replacingOccurrences(of: "|", with: " / "))
             }
@@ -215,7 +223,7 @@ struct StudyView: View {
     private func verdictLabel(_ verdict: AnswerVerdict) -> some View {
         switch verdict {
         case .correct: Label("Верно", systemImage: "checkmark.circle.fill").scaledFont(.headline).foregroundStyle(.green)
-        case .almost: Label("Почти: есть опечатка", systemImage: "checkmark.circle").scaledFont(.headline).foregroundStyle(.orange)
+        case .almost: Label("Почти: смысл верный, есть ошибка", systemImage: "checkmark.circle").scaledFont(.headline).foregroundStyle(.orange)
         case .wrong: Label("Пока нет", systemImage: "arrow.uturn.backward.circle").scaledFont(.headline).foregroundStyle(.red)
         }
     }

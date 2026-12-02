@@ -25,21 +25,50 @@ struct StudyDeckTests {
     @Test func newTermStartsWithRecognition() throws {
         let state = state(terms: ["roll out"])
         let next = try #require(StudyDeck.nextExercise(in: state, now: date(2), calendar: calendar))
-        #expect(next.kind == .choice)
+        #expect(next.kind == .cloze)
+    }
+
+    @Test func newTermGetsWritingFollowUpTheSameDay() throws {
+        var state = state(terms: ["roll out"], kinds: [.choice, .translate, .reply])
+        let first = try #require(StudyDeck.nextExercise(in: state, now: date(2), calendar: calendar))
+        #expect(first.kind == .choice)
+        StudyDeck.record(.correct, for: first, in: &state, now: date(2), calendar: calendar)
+        #expect(state.progress["roll out"]?.box == 0)
+
+        let followUp = try #require(StudyDeck.nextExercise(in: state, now: date(2), skipping: [first.id], calendar: calendar))
+        #expect(followUp.kind.isWriting)
+        StudyDeck.record(.correct, for: followUp, in: &state, now: date(2), calendar: calendar)
+        #expect(state.progress["roll out"]?.box == 1)
+        #expect(StudyDeck.nextExercise(in: state, now: date(2, 18), skipping: [first.id, followUp.id], calendar: calendar) == nil)
     }
 
     @Test func correctAnswersMoveTermUpTheBoxes() throws {
         var state = state(terms: ["roll out"])
-        let exercise = state.exercises[0]
-        StudyDeck.record(.correct, for: exercise, in: &state, now: date(2), calendar: calendar)
+        let writing = try #require(state.exercises.first { $0.kind == .translate })
+        StudyDeck.record(.correct, for: writing, in: &state, now: date(2), calendar: calendar)
         var progress = try #require(state.progress["roll out"])
         #expect(progress.box == 1)
         #expect(progress.due == calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: date(2))))
 
-        StudyDeck.record(.correct, for: exercise, in: &state, now: date(3), calendar: calendar)
+        StudyDeck.record(.correct, for: writing, in: &state, now: date(3), calendar: calendar)
         progress = try #require(state.progress["roll out"])
         #expect(progress.box == 2)
         #expect(progress.due == calendar.date(byAdding: .day, value: 3, to: calendar.startOfDay(for: date(3))))
+    }
+
+    @Test func reviewsRotateThroughWritingKinds() throws {
+        var state = state(terms: ["roll out"], kinds: [.choice, .translate, .reply, .compose])
+        let reply = try #require(state.exercises.first { $0.kind == .reply })
+        state.progress["roll out"] = TermProgress(box: 2, due: date(1), correct: 2, lastExerciseID: reply.id, lastKind: .reply)
+        let next = try #require(StudyDeck.nextExercise(in: state, now: date(2), calendar: calendar))
+        #expect(next.kind == .compose)
+    }
+
+    @Test func skippedTermsAreNeverShown() {
+        var state = state(terms: ["payment"])
+        state.skipped = ["payment"]
+        #expect(StudyDeck.nextExercise(in: state, now: date(2), calendar: calendar) == nil)
+        #expect(StudyDeck.termsNeedingExercises(state).isEmpty)
     }
 
     @Test func wrongAnswerBringsTermBackTomorrow() throws {
@@ -70,10 +99,10 @@ struct StudyDeckTests {
     }
 
     @Test func limitsNewTermsPerDay() {
-        let words = (0..<12).map { "word\($0)" }
+        let words = (0..<(StudyDeck.newTermsPerDay + 2)).map { "word\($0)" }
         var state = state(terms: words)
         for word in words.prefix(StudyDeck.newTermsPerDay) {
-            let exercise = state.exercises.first { $0.termKey == word }!
+            let exercise = state.exercises.first { $0.termKey == word && $0.kind.isWriting }!
             StudyDeck.record(.correct, for: exercise, in: &state, now: date(2), calendar: calendar)
         }
         #expect(StudyDeck.nextExercise(in: state, now: date(2, 15), calendar: calendar) == nil)
@@ -119,7 +148,8 @@ struct StudyDeckTests {
             StudyTerm(term: "call word", translation: "", example: "", source: .call),
             StudyTerm(term: "covered", translation: "", example: "", source: .call),
         ]
-        state.exercises = (0..<3).map { _ in StudyExercise(term: "covered", kind: .cloze, prompt: "____", answer: "covered") }
+        state.exercises = [ExerciseKind.translate, .reply, .fix].map { StudyExercise(term: "covered", kind: $0, prompt: "x", answer: "covered") }
+        state.exercises.append(StudyExercise(term: "call word", kind: .cloze, prompt: "____", answer: "call word"))
         #expect(StudyDeck.termsNeedingExercises(state).map(\.term) == ["call word", "spec word"])
     }
 
@@ -191,6 +221,13 @@ struct StudySourcesTests {
         let text = #"Sure. {"verdict": "almost", "better": "We roll out the fix.", "comment": "Нужен артикль."}"#
         #expect(StudySources.parseJudgement(text) == StudySources.Judgement(verdict: .almost, better: "We roll out the fix.", comment: "Нужен артикль."))
         #expect(StudySources.parseJudgement("no json") == nil)
+    }
+
+    @Test func parsesAlternativesUpToTwo() {
+        let text = #"{"verdict": "correct", "better": "We'll roll it out on Friday.", "alternatives": ["It goes live on Friday.", " ", "We ship it Friday.", "Third one"], "comment": "Хорошо."}"#
+        let judgement = StudySources.parseJudgement(text)
+        #expect(judgement?.verdict == .correct)
+        #expect(judgement?.alternatives == ["It goes live on Friday.", "We ship it Friday."])
     }
 
     @Test func generationPromptListsTermsWithContext() {

@@ -46,6 +46,10 @@ enum ExerciseKind: String, Codable, CaseIterable, Sendable {
     case compose
     /// Ответить на вопрос о своей работе.
     case answer
+    /// Ответить коллеге на реплику из Slack или стендапа.
+    case reply
+    /// Найти и исправить ошибку в предложении.
+    case fix
 
     var title: String {
         switch self {
@@ -54,16 +58,24 @@ enum ExerciseKind: String, Codable, CaseIterable, Sendable {
         case .translate: "Переведи на английский"
         case .compose: "Составь предложение"
         case .answer: "Ответь на вопрос"
+        case .reply: "Ответь коллеге"
+        case .fix: "Исправь ошибку"
+        }
+    }
+
+    /// Ответ свободный: его пишет сам пользователь, а проверяет модель по смыслу.
+    var isWriting: Bool {
+        switch self {
+        case .cloze, .choice: false
+        case .translate, .compose, .answer, .reply, .fix: true
         }
     }
 
     /// Ответ свободный, и проверять его должна модель.
-    var needsJudge: Bool {
-        switch self {
-        case .cloze, .choice: false
-        case .translate, .compose, .answer: true
-        }
-    }
+    var needsJudge: Bool { isWriting }
+
+    /// Порядок письменных заданий, по кругу.
+    static let writingRotation: [ExerciseKind] = [.translate, .reply, .compose, .fix, .answer]
 }
 
 struct StudyExercise: Codable, Equatable, Identifiable, Sendable {
@@ -133,6 +145,8 @@ struct StudyState: Codable, Equatable, Sendable {
     var progress: [String: TermProgress] = [:]
     var days: [StudyDay] = []
     var lastGeneratedAt: Date?
+    /// Слова, для которых генератор не сделал заданий (слишком простые или не слова): больше не просим.
+    var skipped: [String]?
 }
 
 enum AnswerVerdict: Equatable, Sendable {
@@ -146,8 +160,10 @@ enum AnswerVerdict: Equatable, Sendable {
 enum StudyDeck {
     /// Через сколько дней показывать слово из коробки 1, 2, 3…
     static let intervals = [1, 3, 7, 21, 60]
-    /// Новых слов в день, чтобы не утонуть.
-    static let newTermsPerDay = 8
+    /// Новых слов в день, чтобы не утонуть. Каждое новое слово даёт два задания в первый день.
+    static let newTermsPerDay = 10
+    /// Сколько письменных заданий нужно на слово.
+    static let writingPerTerm = 3
 
     static func normalize(_ text: String) -> String {
         text.lowercased()
@@ -180,13 +196,14 @@ enum StudyDeck {
         }
     }
 
-    /// Слова, для которых заданий меньше `minimum`: их и надо сгенерировать.
-    static func termsNeedingExercises(_ state: StudyState, minimum: Int = 3, limit: Int = 15) -> [StudyTerm] {
+    /// Слова, для которых письменных заданий меньше `minimum`: их и надо сгенерировать.
+    static func termsNeedingExercises(_ state: StudyState, minimum: Int = writingPerTerm, limit: Int = 15) -> [StudyTerm] {
         var counts: [String: Int] = [:]
-        for exercise in state.exercises { counts[exercise.termKey, default: 0] += 1 }
+        for exercise in state.exercises where exercise.kind.isWriting { counts[exercise.termKey, default: 0] += 1 }
+        let skipped = Set(state.skipped ?? [])
         return state.terms
             .enumerated()
-            .filter { counts[$1.key, default: 0] < minimum }
+            .filter { counts[$1.key, default: 0] < minimum && !skipped.contains($1.key) }
             .sorted { lhs, rhs in
                 let left = (studied(lhs.element, state) ? 0 : 1, lhs.element.source.priority, lhs.offset)
                 let right = (studied(rhs.element, state) ? 0 : 1, rhs.element.source.priority, rhs.offset)
@@ -203,7 +220,8 @@ enum StudyDeck {
     /// Следующее задание: сначала просроченные слова, потом новые (не больше лимита в день).
     static func nextExercise(in state: StudyState, now: Date, skipping recent: Set<UUID> = [], calendar: Calendar = .current) -> StudyExercise? {
         let byTerm = Dictionary(grouping: state.exercises, by: \.termKey)
-        let terms = state.terms.filter { byTerm[$0.key]?.isEmpty == false }
+        let skipped = Set(state.skipped ?? [])
+        let terms = state.terms.filter { byTerm[$0.key]?.isEmpty == false && !skipped.contains($0.key) }
 
         let due = terms
             .compactMap { term -> (StudyTerm, TermProgress)? in
@@ -231,27 +249,35 @@ enum StudyDeck {
         return nil
     }
 
-    /// Новое слово начинаем с узнавания, а не со свободного ответа.
+    /// Новое слово начинаем с узнавания, потом только письмо.
     private static func kindOrder(_ kind: ExerciseKind) -> Int {
         switch kind {
-        case .choice: 0
-        case .cloze: 1
+        case .cloze: 0
+        case .choice: 1
         case .translate: 2
-        case .compose: 3
-        case .answer: 4
+        case .reply: 3
+        case .compose: 4
+        case .fix: 5
+        case .answer: 6
         }
     }
 
+    /// Слово уже встречалось: даём письменное задание другого вида, чем в прошлый раз, по кругу.
     private static func pick(from exercises: [StudyExercise], progress: TermProgress, skipping recent: Set<UUID>) -> StudyExercise? {
-        let candidates = exercises.filter { !recent.contains($0.id) }
-        guard !candidates.isEmpty else { return nil }
-        let unlikeLast = candidates.filter { $0.id != progress.lastExerciseID && $0.kind != progress.lastKind }
-        let pool = unlikeLast.isEmpty ? candidates.filter { $0.id != progress.lastExerciseID } : unlikeLast
-        let chosen = pool.isEmpty ? candidates : pool
-        // Чем выше коробка, тем сложнее задание: от узнавания к свободной речи.
-        return chosen.sorted {
-            abs(kindOrder($0.kind) - progress.box) < abs(kindOrder($1.kind) - progress.box)
-        }.first
+        let candidates = exercises.filter { !recent.contains($0.id) && $0.id != progress.lastExerciseID }
+        guard !candidates.isEmpty else {
+            return exercises.first { !recent.contains($0.id) }
+        }
+        let writing = candidates.filter(\.kind.isWriting)
+        guard !writing.isEmpty else { return candidates.first }
+        let rotation = ExerciseKind.writingRotation
+        let answers = progress.correct + progress.wrong
+        let start = progress.lastKind.flatMap { rotation.firstIndex(of: $0) }.map { $0 + 1 } ?? answers
+        for offset in 0..<rotation.count {
+            let kind = rotation[(start + offset) % rotation.count]
+            if let exercise = writing.first(where: { $0.kind == kind }) { return exercise }
+        }
+        return writing.first
     }
 
     static func newTermsStarted(in state: StudyState, on now: Date, calendar: Calendar = .current) -> Int {
@@ -261,17 +287,23 @@ enum StudyDeck {
 
     /// Записывает ответ: верно — коробка выше, ошибка — снова завтра.
     static func record(_ verdict: AnswerVerdict, for exercise: StudyExercise, in state: inout StudyState, now: Date, calendar: Calendar = .current) {
+        let isNew = state.progress[exercise.termKey] == nil
         var progress = state.progress[exercise.termKey] ?? TermProgress(due: now, startedDay: dayKey(now, calendar: calendar))
         switch verdict {
         case .correct, .almost:
             progress.correct += 1
-            progress.box = min(progress.box + 1, intervals.count)
         case .wrong:
             progress.wrong += 1
-            progress.box = 1
         }
-        let days = intervals[max(progress.box, 1) - 1]
-        progress.due = calendar.date(byAdding: .day, value: days, to: calendar.startOfDay(for: now)) ?? now
+        if isNew, !exercise.kind.isWriting {
+            // Слово только узнали: сразу просим написать с ним фразу, на завтра оно уйдёт после этого.
+            progress.box = 0
+            progress.due = now
+        } else {
+            progress.box = verdict == .wrong ? 1 : min(progress.box + 1, intervals.count)
+            let days = intervals[max(progress.box, 1) - 1]
+            progress.due = calendar.date(byAdding: .day, value: days, to: calendar.startOfDay(for: now)) ?? now
+        }
         progress.lastExerciseID = exercise.id
         progress.lastKind = exercise.kind
         state.progress[exercise.termKey] = progress

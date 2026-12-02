@@ -12,6 +12,7 @@ final class StudyModel {
         var answer: String
         var better: String = ""
         var comment: String = ""
+        var alternatives: [String] = []
         /// Модель не смогла проверить: пользователь оценивает себя сам.
         var needsSelfCheck = false
     }
@@ -71,10 +72,11 @@ final class StudyModel {
 
     private func tick() async {
         refreshTerms()
-        let withExercises = Set(state.exercises.map(\.termKey))
-        let unstarted = state.terms.filter { withExercises.contains($0.key) && state.progress[$0.key] == nil }.count
+        let needing = StudyDeck.termsNeedingExercises(state)
+        // Начатым словам письменные задания нужны сразу, остальным — раз в 6 часов.
+        let startedNeedWriting = needing.contains { state.progress[$0.key] != nil }
         let stale = state.lastGeneratedAt.map { Date.now.timeIntervalSince($0) > 6 * 3600 } ?? true
-        if !isGenerating, stale, unstarted < StudyDeck.newTermsPerDay * 2, !StudyDeck.termsNeedingExercises(state).isEmpty,
+        if !isGenerating, stale || startedNeedWriting, !needing.isEmpty,
            !isSessionRunning(), !CallDetector.isInCall {
             await generate()
         }
@@ -117,6 +119,12 @@ final class StudyModel {
             }
             state.exercises += exercises
             state.lastGeneratedAt = .now
+            let covered = Set(exercises.map(\.termKey))
+            let skippedNow = terms.map(\.key).filter { !covered.contains($0) }
+            // Если ответ модели оборвался, заданий мало для всех слов: тогда никого не помечаем.
+            if !skippedNow.isEmpty, covered.count * 2 >= terms.count {
+                state.skipped = (state.skipped ?? []) + skippedNow
+            }
             save()
             if current == nil, feedback == nil { next() }
         } catch {
@@ -136,8 +144,13 @@ final class StudyModel {
         guard let exercise = current, feedback == nil, !isJudging else { return }
         if !exercise.kind.needsJudge {
             let verdict = StudyDeck.check(input, against: exercise)
-            finish(exercise, Feedback(verdict: verdict, answer: exercise.answer))
-            return
+            // Вставленное слово не совпало буквально: пусть модель решит, подходит ли оно по смыслу.
+            let worthJudging = exercise.kind == .cloze && verdict == .wrong
+                && !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            if !worthJudging {
+                finish(exercise, Feedback(verdict: verdict, answer: exercise.answer))
+                return
+            }
         }
         guard !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             dontKnow()
@@ -148,7 +161,7 @@ final class StudyModel {
         do {
             let text = try await runner.run(StudySources.judgePrompt(exercise: exercise, input: input), model: .haiku)
             if let judgement = StudySources.parseJudgement(text) {
-                finish(exercise, Feedback(verdict: judgement.verdict, answer: exercise.answer, better: judgement.better, comment: judgement.comment))
+                finish(exercise, Feedback(verdict: judgement.verdict, answer: exercise.answer, better: judgement.better, comment: judgement.comment, alternatives: judgement.alternatives))
                 return
             }
             feedback = Feedback(verdict: .wrong, answer: exercise.answer, needsSelfCheck: true)
